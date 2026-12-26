@@ -2025,7 +2025,7 @@ function over(ctx,gr,t,y0,y1){
  if(y1!==undefined&&y1!==null){r1=Math.min(r1,Math.ceil((y1-7)/8));}
  const burn=gr.burn,bk=gr.bk,surf=gr.surf,zap=gr.zap,solid=gr.solid;
  const on=(x,y,k)=>x>=0&&y>=0&&x<gw&&y<gh&&burn[y*gw+x]>0&&bk[y*gw+x]===k;
- const fr=Math.floor(t*10),tz=Math.floor(t*13);
+ const fr=Math.floor(t*6),tz=Math.floor(t*13);
  for(let cy=r0;cy<r1;cy++)for(let cx=VR[0];cx<VR[2];cx++){
   const i=cy*gw+cx;if(solid[i])continue;
   const X=cx*8,Y=cy*8,b=burn[i];
@@ -2039,8 +2039,8 @@ function over(ctx,gr,t,y0,y1){
     if(b<0.7&&cls>0)cls--;if(b<0.35)cls=0;
     const li=(rr[4][i]*3)|0,f=(fr+((rr[5][i]*8)|0))&7;
     const jx=((rr[0][i]*5)|0)-2,jy=(rr[1][i]*3)|0;
-    if(!skip)ctx.drawImage(sp.fl,f*FW,(cls*3+li)*FH,FW,FH,X+4+jx-FW/2,Y+8-jy-FH,FW,FH);
-    if(h0>0.62){// spark
+    if(!skip){ctx.globalAlpha=.72;ctx.drawImage(sp.fl,f*FW,(cls*3+li)*FH,FW,FH,X+4+jx-FW/2,Y+8-jy-FH,FW,FH);ctx.globalAlpha=1}
+    if(h0>0.84){// spark
      const P=0.8+rr[2][i]*0.9,u=frac(t/P+rr[3][i]),hgt=10+cls*5;
      const x=X+4+jx+Math.round(Math.sin(u*7+h0*40)*2.2),y=Y+4-Math.round(u*hgt);
      if(u<0.85)R(u<0.3?cYel:u<0.6?cOr:cRed,x,y,1,1);}
@@ -4186,9 +4186,9 @@ function hzStep(h,hd){
 const HZM=new Map(),HZCOL={};
 const hzU=(c,al)=>{const k=c+al;let v=HZCOL[k];if(v===undefined){const n=parseInt(c.slice(1),16);v=HZCOL[k]=((al<<24)|((n&255)<<16)|(n&0xff00)|(n>>16))>>>0}return v};
 function hzMask(h){const qa=Math.round((h.a||0)/HZ2*256),k=h.k;
-  const key=k+'|'+qa+'|'+(k==='circ'?h.r:k==='ell'||k==='shadow'?h.rx+'_'+h.ry:k==='lane'||k==='line'?Math.round(h.L===undefined?h.len:h.L)+'_'+h.len+'_'+h.w+'_'+(h.s0||0):k==='arc'||k==='cone'?[h.arc,h.r0||0,k==='arc'?h.r1:h.len,h.rep||1,h.dir||1,h.fill||'',h.blk?h.bh+'@'+Math.round(h.x)+','+Math.round(h.y):''].join('_'):k==='poly'?JSON.stringify(h.pts):'c'+(h.id||(h.id=++hzMask.n)));
+  const key=k+'|'+qa+'|'+(k==='circ'?h.r:k==='ell'||k==='shadow'?h.rx+'_'+h.ry:k==='lane'||k==='line'?Math.round(h.L===undefined?h.len:h.L)+'_'+h.len+'_'+(k==='lane'&&h.hit==='body'?'ln':h.w)+'_'+(h.s0||0):k==='arc'||k==='cone'?[h.arc,h.r0||0,k==='arc'?h.r1:h.len,h.rep||1,h.dir||1,h.fill||'',h.blk?h.bh+'@'+Math.round(h.x)+','+Math.round(h.y):''].join('_'):k==='poly'?JSON.stringify(h.pts):'c'+(h.id||(h.id=++hzMask.n)));
   let M=HZM.get(key);if(M)return M;if(HZM.size>90)HZM.clear();
-  const g=Object.create(h);g.a=qa*HZ2/256;const b=hzBox(g),res=(b[2]-b[0])*(b[3]-b[1])*4>50000?1:2,x0=(Math.floor(b[0]*res)-3)/res,y0=(Math.floor(b[1]*res)-3)/res,W=Math.ceil((b[2]-x0)*res)+3,H=Math.ceil((b[3]-y0)*res)+3,f=hzFn(g),m=new Uint8Array(W*H),p=new Uint8Array(W*H);
+  const g=Object.create(h);g.a=qa*HZ2/256;if(k==='lane'&&h.hit==='body')g.w=4;const b=hzBox(g),res=(b[2]-b[0])*(b[3]-b[1])*4>50000?1:2,x0=(Math.floor(b[0]*res)-3)/res,y0=(Math.floor(b[1]*res)-3)/res,W=Math.ceil((b[2]-x0)*res)+3,H=Math.ceil((b[3]-y0)*res)+3,f=hzFn(g),m=new Uint8Array(W*H),p=new Uint8Array(W*H);
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const v=f(x0+(i+.5)/res,y0+(j+.5)/res);if(v>=0){m[j*W+i]=1;p[j*W+i]=Math.min(255,v*255|0)}}
   // 2: rim (one world unit wide), 3: the dark edge just outside
   const out=(i,j)=>i<0||j<0||i>=W||j>=H||m[j*W+i]===0||m[j*W+i]===3;
@@ -5698,7 +5698,7 @@ function drawSheet(){const sh=$('sheet');if(!sel){sh.classList.remove('on');retu
     act=`<button class="act" disabled>Researched</button><button class="act un" id="unB" type="button">${unArm===n.id?'Tap again to confirm':`Unlearn${k?` with the ${k} built on it`:''}: no refund`}</button>${k?`<div class="lbl">Would also unlearn</div><div class="chips">${g.slice(1).map(i=>chip(i)).join('')}</div>`:''}`}
   else if(s==='block'){const by=n.xs.find(x=>P.done.includes(x));act=`<button class="act lk" type="button" data-go="${by}">Ruled out by ${N[by].t} · show it</button><p class="nx">${names(n.xs.filter(x=>P.done.includes(x)))} is already a law of your universe.</p>`}
   else if(s==='lock'){const pl=plan(n.id,{list:[],set:new Set()});
-    if(!pl){const w=whyLock(n.id);act=w?`<button class="act lk" type="button" data-go="${w.by}">Locked by ${N[w.by].t} · show it</button><p class="nx">It requires ${N[w.req].t}, which ${N[w.by].t} rules out.</p><div class="chips">${chip(w.req)}${chip(w.by,' exc')}</div>`:'<button class="act" disabled>Locked</button><p class="nx">Its requirements rule each other out.</p>'}
+    if(!pl){const w=whyLock(n.id);act=w?`<button class="act lk" type="button" data-go="${w.by}">Locked by ${N[w.by].t} · show it</button><p class="nx">It requires ${N[w.req].t}, which ${N[w.by].t} rules out.</p>`:'<button class="act" disabled>Locked</button><p class="nx">Its requirements rule each other out.</p>'}
     else{const tc=planCost(pl),k=pl.list.length-1,out=[...new Set(pl.list.flatMap(i=>N[i].xs).filter(x=>!P.done.includes(x)))];
       act=`<button class="act" id="autoB" type="button"${META.picks>=tc?'':' disabled'}>${META.picks>=tc?`Research it and ${k} requirement${k===1?'':'s'} for ${pts(tc)}`:`Needs ${pts(tc)} with its ${k} requirement${k===1?'':'s'}. You have ${META.picks}`}</button>
       <div class="lbl">Would research, in this order</div><div class="chips">${pl.list.map(i=>chip(i)).join('')}</div>${out.length?`<p class="rule">Doing so rules out ${names(out)}</p>`:''}`}}
@@ -5706,7 +5706,7 @@ function drawSheet(){const sh=$('sheet');if(!sel){sh.classList.remove('on');retu
   sh.innerHTML=`<div class="sh"><span class="ic${shapeOf(n)}"><span>${pimg(n.i,36)}</span></span><div><div class="br">${B[n.b].n}</div><h3>${n.t}</h3>${n.kind?`<em class="tag ${n.kind}">${n.kind==='fut'?'Frontier':'Alternate law'}</em>`:''}</div><button id="shX" type="button" aria-label="Close">✕</button></div>
   <ul class="fx">${fxText(n.id).map(t=>`<li>${t}</li>`).join('')}</ul>
   ${rule.length&&s==='open'?`<p class="rule">Researching this rules out ${names(rule)}</p>`:''}
-  ${s==='done'?'':`<p class="nx">${n.k.length?(beyond(n)===1?'1 focus lies':beyond(n)+' focuses lie')+' beyond this one':'Dead end: opens nothing further'}</p>`}
+  ${s==='done'||n.k.length?'':`<p class="nx">Dead end: opens nothing further</p>`}
   ${act}
   <p class="d">${n.d}</p>
   ${and.length?`<div class="lbl">${and.length>1?'Requires all of these':'Requires'}</div><div class="chips">${and.map(c=>chip(c)).join('')}</div>`:''}
